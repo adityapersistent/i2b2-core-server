@@ -100,11 +100,16 @@ jobs:
 
           if [ -n "$CONTAINER_ID" ]; then
             for cell in pm ontology crc workplace im; do
-                mkdir -p "ci-logs/${{ matrix.db }}/${cell}"
+              src="/opt/jboss/wildfly/i2b2-core-server/edu.harvard.i2b2.${cell}/test-reports"
+              dest="ci-logs/${{ matrix.db }}/${cell}"
 
-                docker cp \
-                    "$CONTAINER_ID:/opt/jboss/wildfly/i2b2-core-server/edu.harvard.i2b2.${cell}/test-reports/." \
-                    "ci-logs/${{ matrix.db }}/${cell}/"
+              if docker exec "$CONTAINER_ID" test -d "$src"; then
+                  mkdir -p "$dest"
+                  docker cp "$CONTAINER_ID:$src/." "$dest/"
+                  echo "Copied test reports for $cell"
+              else
+                  echo "Skipping $cell: test reports directory not found"
+              fi
             done
 
           else
